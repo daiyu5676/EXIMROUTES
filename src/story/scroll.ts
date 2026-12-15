@@ -5,9 +5,10 @@
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { toPage, toStory } from "@/config/scrollMap";
 
 export const scroll = {
-  /** scroll position in viewport heights */
+  /** story position in viewport heights of the original story (config/scrollMap: the page is shorter) */
   s: 0,
   /** px per vh */
   vh: 1,
@@ -22,7 +23,7 @@ export const onScroll = (fn: (s: number) => void) => {
 
 function update(y: number) {
   scroll.vh = window.innerHeight / 100;
-  scroll.s = y / scroll.vh;
+  scroll.s = toStory(y / scroll.vh);
   listeners.forEach((fn) => fn(scroll.s));
 }
 
@@ -43,9 +44,9 @@ export function startScroll(smooth: boolean) {
     ScrollTrigger.update();
   });
   if (process.env.NODE_ENV === "development") {
-    // review scripts: jump to a scroll position in vh (scripts/review/scroll-frames.mjs)
+    // review scripts: jump to a STORY position in vh (scripts/review/scroll-frames.mjs)
     (window as unknown as { __scrollTo: (s: number) => void }).__scrollTo = (s) =>
-      lenis.scrollTo((s * window.innerHeight) / 100, { immediate: true, force: true });
+      lenis.scrollTo((toPage(s) * window.innerHeight) / 100, { immediate: true, force: true });
   }
   const tick = (time: number) => lenis.raf(time * 1000);
   gsap.ticker.add(tick);

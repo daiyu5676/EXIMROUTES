@@ -44,8 +44,12 @@ const frag = /* glsl */ `
     col = mix(col, cc, c * horizonFade * 0.85);
     // stars at night (hidden behind clouds)
     vec2 sp = d.xz / (d.y + 1.0) * 220.0;
-    float st = step(0.9965, h21(floor(sp))) * smoothstep(0.05, 0.3, d.y) * (1.0 - c);
-    st *= 0.6 + 0.4 * sin(uTime * 2.0 + h21(floor(sp) + 3.0) * 40.0);
+    vec2 cell = floor(sp), f = fract(sp) - 0.5;
+    // round, soft points (a lit cell alone reads as a grey square), jittered inside the cell, varied size
+    vec2 jit = (vec2(h21(cell + 7.0), h21(cell + 13.0)) - 0.5) * 0.5;
+    float r = 0.12 + 0.16 * h21(cell + 5.0);
+    float st = step(0.9965, h21(cell)) * smoothstep(r, r * 0.25, length(f - jit)) * smoothstep(0.05, 0.3, d.y) * (1.0 - c);
+    st *= 0.6 + 0.4 * sin(uTime * 2.0 + h21(cell + 3.0) * 40.0);
     col += vec3(st) * uNight * 0.9;
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>

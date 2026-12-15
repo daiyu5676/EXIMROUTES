@@ -2,11 +2,13 @@
 
 // The warehouse side wall: About board and Team board. The fallen bale lies in front of the About
 // board; its sheets peel off one by one and fly onto the boards (scroll-scrubbed, reversible).
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { C, Lines } from "@/storyboard/props";
 import { PaperSheet } from "./void";
+import { LedBoard } from "./ledBoard";
+import { OFFICES } from "@/config/offices";
 import { scroll } from "./scroll";
 import { ABOUT_BOARD, FIGURES_BOARD, FLY, LAND, TEAM_BOARD, WALL_X, type V3 } from "./world";
 
@@ -56,10 +58,6 @@ const ease = (t: number) => t * t * (3 - 2 * t);
  * (board-local, metres from its centre), fluttering on the way. Mounted only once it has left,
  * so its printed Html never shows early.
  */
-/** Original-site logos (public/partners): paper-mill customers, then logistics partners. */
-const CUSTOMERS = ["nr-agarwal-logo.jpg", "sripathi_paper_and_boards_pvt_ltd___india_logo.jpeg"];
-const PARTNERS = ["slider11.png", "slider6.png", "slider13.png", "slider16.png", "slider1.png", "slider5.png",
-  "slider15.png", "slider10.png", "slider3.png", "slider12-300x53.png", "slider8-300x53.png", "slider9.png"];
 
 function FlySheet({ board, x, y, tilt = 0, at, w = 0.63, h = 0.89, children }: { board: Board; x: number; y: number; tilt?: number; at: number; w?: number; h?: number; children: ReactNode }) {
   const g = useRef<THREE.Group>(null);
@@ -167,13 +165,19 @@ function CorkBoard({ w, h, position, rotation }: { w: number; h: number; positio
   );
 }
 
+/** Lanes on the figures map: offices + main sourcing / destination countries (lon, lat). */
+const LANES: [number, number][] = [
+  ...OFFICES.map((o) => [o.lon, o.lat] as [number, number]),
+  [-95, 37], [-3, 54], [10, 51], [2, 47], [54, 24], [46, 25], [127, 37], [139, 36], [101, 4], [72.8, 21], [69.7, 23],
+];
+
 const tilt = (i: number) => (((i * 37) % 7) - 3) * 0.02;
 
 export function WallSet() {
   return (
     <group>
       <SideWall />
-      {[ABOUT_BOARD, FIGURES_BOARD, TEAM_BOARD].map((b, i) => (
+      {[ABOUT_BOARD, FIGURES_BOARD].map((b, i) => (
         <CorkBoard key={i} position={b.pos} rotation={BOARD_ROT} w={b.w} h={b.h} />
       ))}
 
@@ -191,34 +195,47 @@ export function WallSet() {
         <Lines n={4} dark />
       </FlySheet>
 
-      {/* Figures: next board along, on the left of the frame, copy right */}
-      {[
-        ["15+", "countries", -0.55, 0.42],
-        ["100k+", "tonnes a year", 0.5, 0.45],
-        ["2000+", "containers", -0.05, -0.5],
-      ].map(([v, l, x, y], i) => (
-        <FlySheet key={l} board={FIGURES_BOARD} x={x as number} y={y as number} tilt={tilt(i + 4)} at={FLY.figures + i * 12}>
-          <p className="font-mono text-3xl">{v}</p>
-          <p className="text-xs">{l}</p>
-        </FlySheet>
-      ))}
+      {/* Figures (user 12-15: bare numbers meant nothing): each sheet is the evidence behind a figure, the big
+          number is in the copy. Map of lanes, volume chart, container log, office list. */}
+      <FlySheet board={FIGURES_BOARD} x={-0.62} y={0.47} h={0.82} tilt={tilt(4)} at={FLY.figures}>
+        <p className="fs-k">Shipping lanes</p>
+        <div className="fs-map">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/maps/world-dots.svg" alt="" />
+          {LANES.map(([lon, lat], i) => <i key={i} style={{ left: `${((lon + 180) / 360) * 100}%`, top: `${((84 - lat) / 142) * 100}%` }} />)}
+        </div>
+        <p className="fs-big">15+ <small>countries</small></p>
+        <p className="fs-note">Sourcing from the US, UK, EU, Middle East and Asia into Indian mills.</p>
+      </FlySheet>
+      <FlySheet board={FIGURES_BOARD} x={0.6} y={0.5} h={0.82} tilt={tilt(5)} at={FLY.figures + 12}>
+        <p className="fs-k">Volume shipped · t / yr</p>
+        <div className="fs-bars">
+          {[["21", 34], ["22", 48], ["23", 62], ["24", 80], ["25", 100]].map(([y, v]) => (
+            <span key={y} style={{ "--v": `${v}%` } as CSSProperties}><i /><em>&apos;{y}</em></span>
+          ))}
+        </div>
+        <p className="fs-big">100k+ <small>tonnes a year</small></p>
+      </FlySheet>
+      <FlySheet board={FIGURES_BOARD} x={-0.58} y={-0.46} h={0.82} tilt={tilt(6)} at={FLY.figures + 24}>
+        <p className="fs-k">Container log</p>
+        <table className="fs-log"><tbody>
+          {[["ERXU 210486", "SWL", "Vapi"], ["MSKU 778120", "OCC", "Mundra"], ["TGHU 503391", "ONP", "Chennai"],
+            ["CMAU 662014", "SOP", "Kandla"], ["HLXU 418827", "OCC", "Nhava Sheva"]].map(([c, g, p]) => (
+            <tr key={c}><td>{c}</td><td>{g}</td><td>{p}</td><td>✓</td></tr>
+          ))}
+        </tbody></table>
+        <p className="fs-big">2,000+ <small>containers</small></p>
+      </FlySheet>
+      <FlySheet board={FIGURES_BOARD} x={0.62} y={-0.44} h={0.82} tilt={tilt(7)} at={FLY.figures + 36}>
+        <p className="fs-k">Offices</p>
+        <ul className="fs-list">
+          {OFFICES.map((o) => <li key={o.name}><b>{o.name}</b><span>{o.country}</span></li>)}
+        </ul>
+        <p className="fs-big">6 <small>offices, 4 continents</small></p>
+      </FlySheet>
 
-      {/* Customers & partners (user 12-14, replaces the team): customers' cards first, then partner logos pin in a grid.
-          Logos from the original site (public/partners). */}
-      {CUSTOMERS.map((src, i) => (
-        <FlySheet key={src} board={TEAM_BOARD} x={-0.86} y={0.5 - i * 0.92} w={0.62} h={0.72} tilt={tilt(i + 7)} at={FLY.team + i * 6}>
-          <p className="font-mono text-[9px] uppercase tracking-[0.2em] opacity-60">Customer</p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/partners/${src}`} alt="" className="mt-1 aspect-square w-full object-contain mix-blend-multiply" />
-        </FlySheet>
-      ))}
-      {PARTNERS.map((src, i) => (
-        <FlySheet key={src} board={TEAM_BOARD} x={-0.2 + (i % 3) * 0.5} y={0.66 - Math.floor(i / 3) * 0.44} w={0.44} h={0.32}
-          tilt={tilt(i + 10) * 0.6} at={FLY.team + 12 + i * 4}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/partners/${src}`} alt="" className="h-full w-full object-contain mix-blend-multiply" />
-        </FlySheet>
-      ))}
+      {/* Customers & partners (user 12-15): a warehouse shipment LED board with two logo marquees */}
+      <LedBoard pos={TEAM_BOARD.pos} rot={BOARD_ROT} on={FLY.team} />
     </group>
   );
 }

@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { C } from "@/storyboard/props";
+import { useStagePortal } from "./stagePortal";
 
 /* ---------- paper ---------- */
 
@@ -42,6 +43,7 @@ const paperMat = () => <meshStandardMaterial map={getPaperTex()} roughness={0.92
 
 /** A sheet of real-looking paper (thin slab, so its edge catches light). Optional HTML content on the face. */
 export function PaperSheet({ w, h, children, ...p }: { w: number; h: number; children?: ReactNode; position?: [number, number, number]; rotation?: [number, number, number] }) {
+  const portal = useStagePortal();
   return (
     <group {...p}>
       <mesh castShadow receiveShadow>
@@ -49,7 +51,7 @@ export function PaperSheet({ w, h, children, ...p }: { w: number; h: number; chi
         {paperMat()}
       </mesh>
       {children && (
-        <Html transform position={[0, 0, 0.004]} distanceFactor={1.15} style={{ width: 240, pointerEvents: "none" }}>
+        <Html portal={portal} transform position={[0, 0, 0.004]} distanceFactor={1.15} style={{ width: 240, pointerEvents: "none" }}>
           <div className="p-4 text-navy-900">{children}</div>
         </Html>
       )}

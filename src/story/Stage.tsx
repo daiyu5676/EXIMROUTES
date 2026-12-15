@@ -18,7 +18,8 @@ import { BaleTip, HOVER_UNTIL, baleHover, hoveredGrade } from "./baleTip";
 import { VoidSets, YardSet, YardShell } from "./sets";
 import { SkyDome } from "./sky";
 import { ServicesWorld } from "./services";
-import { HERO_BALE_VISIBLE, SKY, cameraAt, heroBaleAt, type CamPose } from "./world";
+import { useStagePortal } from "./stagePortal";
+import { CAM_CUTS, HERO_BALE_VISIBLE, SKY, cameraAt, heroBaleAt, type CamPose } from "./world";
 import { Html } from "@react-three/drei";
 import { TAG } from "@/storyboard/beats";
 import { WallSet } from "./wall";
@@ -123,6 +124,7 @@ function CameraRig() {
   const look = useRef(new THREE.Vector3()).current;
   const ptr = useRef({ x: 0, y: 0, sx: 0, sy: 0 });
   const first = useRef(true);
+  const prevS = useRef(0);
   const key = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
 
@@ -146,7 +148,12 @@ function CameraRig() {
     pose.pos.y -= pointer.sy * 0.2 * k;
 
     const cam = camera as THREE.PerspectiveCamera;
-    const a = first.current ? 1 : 1 - Math.exp(-dt * 7);
+    // snap (no damping) on the first frame and whenever the scroll crossed a set cut since the last frame:
+    // damping across a cut would fly the camera through empty space (and misalign the DOM-anchored overlays)
+    const s0 = Math.min(prevS.current, scroll.s), s1 = Math.max(prevS.current, scroll.s);
+    const crossed = CAM_CUTS.some((c) => c > s0 && c <= s1);
+    prevS.current = scroll.s;
+    const a = first.current || crossed ? 1 : 1 - Math.exp(-dt * 7);
     first.current = false;
     cam.position.lerp(pose.pos, a);
     look.lerp(pose.target, a);
@@ -227,6 +234,7 @@ const LABEL_FROM = 600; // tagged when it leaves the warehouse floor; read at th
 /** Paper lot label on the bale's top face: what the camera zooms into before the contract. */
 function BaleLabel() {
   const [on, setOn] = useState(false);
+  const portal = useStagePortal();
   useFrame(() => {
     const inside = scroll.s >= LABEL_FROM && scroll.s <= HERO_BALE_VISIBLE[1];
     if (inside !== on) setOn(inside);
@@ -238,7 +246,7 @@ function BaleLabel() {
         <planeGeometry args={[0.5, 0.34]} />
         <meshStandardMaterial color={C.paper} roughness={0.9} />
       </mesh>
-      <Html transform position={[0, 0, 0.002]} distanceFactor={0.91} style={{ width: 240, pointerEvents: "none" }}>
+      <Html portal={portal} transform position={[0, 0, 0.002]} distanceFactor={0.91} style={{ width: 240, pointerEvents: "none" }}>
         <div className="p-3 text-navy-900">
           {TAG}
           {/* barcode the worker scans at the mill (ERIS hand-off) */}

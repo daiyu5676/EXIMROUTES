@@ -24,8 +24,17 @@ function useActiveChapter() {
   return active;
 }
 
-export function Header() {
-  const active = useActiveChapter();
+/** Pages beside the story (catalogue, investors): links go back to the story's chapters; `page` lights its own link. */
+type Page = "catalogue" | "investors";
+const PAGES: { id: Page; href: string; label: string }[] = [
+  { id: "catalogue", href: "/catalogue", label: "Catalogue" },
+  { id: "investors", href: "/investors", label: "Investors" },
+];
+
+export function Header({ page }: { page?: Page } = {}) {
+  const home = !page;
+  const storyActive = useActiveChapter();
+  const active = home ? storyActive : "";
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -35,7 +44,9 @@ export function Header() {
     return () => removeEventListener("keydown", onKey);
   }, [open]);
 
+  const href = (id: string) => (home ? `#${id}` : `/#${id}`);
   const go = (id: string) => (e: React.MouseEvent) => {
+    if (!home) return; // plain link back to the story
     e.preventDefault();
     setOpen(false);
     scrollToId(id);
@@ -45,7 +56,7 @@ export function Header() {
   return (
     <header className="fixed inset-x-0 top-0 z-40 h-[72px] border-b border-white/10 bg-navy-900 text-white">
       <div className="flex h-full items-stretch">
-        <a href="#top" onClick={go("top")} className="flex items-center px-5 md:px-8">
+        <a href={home ? "#top" : "/"} onClick={go("top")} className="flex items-center px-5 md:px-8">
           <BrandLogo className="h-[39px] w-[140px]" />
         </a>
 
@@ -55,7 +66,7 @@ export function Header() {
             return (
               <a
                 key={c.id}
-                href={`#${c.id}`}
+                href={href(c.id)}
                 onClick={go(c.id)}
                 aria-current={isActive ? "location" : undefined}
                 className={`relative px-3 py-2 text-[0.95rem] transition-colors hover:text-marigold ${isActive ? "text-marigold" : ""}`}
@@ -69,13 +80,18 @@ export function Header() {
             );
           })}
           {/* Investors area is ported from web/ in P8 */}
-          <a href="/investors" className="ml-auto px-4 py-2 text-[0.95rem] hover:text-marigold">
-            Investors
-          </a>
+          <span className="ml-auto" />
+          {PAGES.map((p) => (
+            <a key={p.id} href={p.href} aria-current={page === p.id ? "page" : undefined}
+              className={`relative px-4 py-2 text-[0.95rem] hover:text-marigold ${page === p.id ? "text-marigold" : ""}`}>
+              {p.label}
+              <span aria-hidden className={`absolute inset-x-4 -bottom-0.5 h-0.5 bg-marigold transition-transform duration-300 ${page === p.id ? "scale-x-100" : "scale-x-0"}`} />
+            </a>
+          ))}
         </nav>
 
         <a
-          href="#contact"
+          href={href("contact")}
           onClick={go("contact")}
           className="ml-auto hidden items-center gap-3 bg-marigold px-8 font-semibold text-navy-950 transition-colors hover:bg-white lg:ml-0 lg:flex"
         >
@@ -100,15 +116,17 @@ export function Header() {
       <div id="mobile-menu" hidden={!open} className="fixed inset-x-0 bottom-0 top-[72px] overflow-y-auto bg-navy-900 lg:hidden">
         <nav aria-label="Mobile" className="flex flex-col p-6">
           {navChapters.map((c) => (
-            <a key={c.id} href={`#${c.id}`} onClick={go(c.id)} className="border-b border-white/10 py-4 font-display text-3xl">
+            <a key={c.id} href={href(c.id)} onClick={go(c.id)} className="border-b border-white/10 py-4 font-display text-3xl">
               {c.navLabel}
             </a>
           ))}
-          <a href="/investors" className="border-b border-white/10 py-4 font-display text-3xl">
-            Investors
-          </a>
+          {PAGES.map((p) => (
+            <a key={p.id} href={p.href} className={`border-b border-white/10 py-4 font-display text-3xl ${page === p.id ? "text-marigold" : ""}`}>
+              {p.label}
+            </a>
+          ))}
           <a
-            href="#contact"
+            href={href("contact")}
             onClick={go("contact")}
             className="mt-8 flex items-center justify-between bg-marigold px-6 py-4 font-semibold text-navy-950"
           >

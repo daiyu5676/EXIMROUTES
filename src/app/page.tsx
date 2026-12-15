@@ -3,6 +3,7 @@ import { Header } from "@/components/layout/Header";
 import { DotGrid } from "@/components/ui/DotGrid";
 import { StoryClient } from "@/story/StoryClient";
 import { chapters, STORY_VH } from "@/config/site";
+import { toPage } from "@/config/scrollMap";
 import { OFFICES } from "@/config/offices";
 import { ContactSection } from "@/components/sections/ContactSection";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -27,7 +28,8 @@ const FIGURES = [
 
 /** One copy block, shown while the scroll is inside [from, to] vh (fixed overlay in motion modes). */
 function Beat({ id, vh, side = "left", chapterStart, children }: { id: string; vh: [number, number]; side?: Side; chapterStart: number; children: ReactNode }) {
-  const style = { "--b-top": vh[0] - chapterStart, "--b-len": vh[1] - vh[0] } as CSSProperties;
+  // laid out in page vh (scrollMap); data-from/to stay in story vh for the timeline maths
+  const style = { "--b-top": toPage(vh[0]) - toPage(chapterStart), "--b-len": toPage(vh[1]) - toPage(vh[0]) } as CSSProperties;
   return (
     <div className="beat" data-beat={id} data-from={vh[0]} data-to={vh[1]} style={style}>
       <div className={`copy copy-${side}`}>{children}</div>
@@ -37,7 +39,7 @@ function Beat({ id, vh, side = "left", chapterStart, children }: { id: string; v
 
 function Chapter({ id, children }: { id: string; children: (start: number) => ReactNode }) {
   const c = chapters.find((ch) => ch.id === id)!;
-  const style = { "--c-top": c.vh[0], "--c-len": c.vh[1] - c.vh[0] } as CSSProperties;
+  const style = { "--c-top": toPage(c.vh[0]), "--c-len": toPage(c.vh[1]) - toPage(c.vh[0]) } as CSSProperties;
   return (
     <section id={id} className="chapter" style={style} aria-labelledby={`${id}-title`}>
       {children(c.vh[0])}
@@ -51,13 +53,13 @@ const H2 = ({ id, children }: { id?: string; children: ReactNode }) => (
     {children}
   </h2>
 );
-const P = ({ children }: { children: ReactNode }) => <p className="mt-4 text-[1.12rem] leading-relaxed text-white/90">{children}</p>;
+const P = ({ children }: { children: ReactNode }) => <p className="mt-4 text-[1.25rem] font-medium leading-relaxed text-white">{children}</p>;
 
 function Step({ n, title, children }: { n: string; title: string; children: ReactNode }) {
   return (
     <>
       <Eyebrow>Services · {n}</Eyebrow>
-      <h3 className="mt-2 font-display text-3xl uppercase">{title}</h3>
+      <h3 className="mt-2 font-display text-4xl uppercase leading-[0.95]">{title}</h3>
       <P>{children}</P>
     </>
   );
@@ -73,7 +75,7 @@ export default function Home() {
       <div aria-hidden className="story-poster" />
       <StoryClient />
 
-      <main id="story" style={{ "--story-vh": STORY_VH + 100 } as CSSProperties /* +1 viewport so s = STORY_VH is reachable */}>
+      <main id="story" style={{ "--story-vh": toPage(STORY_VH) + 100 } as CSSProperties /* +1 viewport so s = STORY_VH is reachable */}>
         <Chapter id="top">
           {(c) => (
             <Beat id="hero" vh={[0, 120]} chapterStart={c}>
@@ -133,7 +135,7 @@ export default function Home() {
                       <dd className="font-mono text-5xl tabular-nums text-white" data-count={f.v} data-suffix={f.s}>
                         {f.v.toLocaleString("en-US")}{f.s}
                       </dd>
-                      <dd className="mt-1 text-sm text-white/60">{f.l}</dd>
+                      <dd className="mt-1 text-base font-medium text-white/85">{f.l}</dd>
                     </div>
                   ))}
                 </dl>
@@ -229,7 +231,7 @@ export default function Home() {
               <Eyebrow>Global presence</Eyebrow>
               <H2 id="global-title">Six offices, one network</H2>
               <P>Hover an office on the globe for its address.</P>
-              <ul className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 font-mono text-sm text-white/80">
+              <ul className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 font-mono text-base text-white">
                 {OFFICES.map((o) => (
                   <li key={o.name}>{o.name}, {o.country}</li>
                 ))}

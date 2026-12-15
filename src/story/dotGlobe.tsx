@@ -6,7 +6,8 @@
 // a name tag, and show the full address on hover (R3F raycast: the stage sits under the page, so DOM hover can't reach it).
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useStagePortal } from "./stagePortal";
 import { Html, Line } from "@react-three/drei";
 import { C, ll } from "@/storyboard/props";
 import { scroll } from "./scroll";
@@ -126,7 +127,7 @@ export function DotGlobe() {
       ocean.current.depthWrite = m > 0.85; // an (invisible) early ocean would hide dots that pass inside the ball mid-wrap
     }
     if (shell.current) shell.current.visible = m > 0.02;
-  });
+  }, -2); // before every default useFrame: pins, tags and routes read this frame's spin (else they trail a frame)
 
   return (
     <group>
@@ -158,9 +159,7 @@ function OfficePin({ o, center }: { o: Office; center: React.RefObject<THREE.Gro
   const dot = useRef<THREE.Mesh>(null);
   const tag = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState(false);
-  // Portal into the fixed stage: with eventSource=document.body drei would mount the tag in <body>, offset by the scroll.
-  const stageEl = useThree((st) => st.gl.domElement.parentElement);
-  const portal = useMemo(() => ({ current: stageEl as HTMLElement }), [stageEl]);
+  const portal = useStagePortal();
   const pos = useMemo(() => ll(o.lat, o.lon, R * 1.004), [o]);
   const quat = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), pos.clone().normalize()), [pos]);
   useFrame(({ camera, clock }) => {
@@ -196,7 +195,7 @@ function OfficePin({ o, center }: { o: Office; center: React.RefObject<THREE.Gro
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       <Html portal={portal} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-        <div ref={tag} className={`office-tag${o.hub ? " is-hub" : ""}${hover ? " is-open" : ""}`}>
+        <div ref={tag} className={`office-tag${o.hub ? " is-hub" : ""}${o.tag === "left" ? " is-left" : ""}${hover ? " is-open" : ""}`}>
           <span className="office-name">{o.name}<em>{o.country}</em></span>
           <span className="office-addr">
             {o.hub && <b>Head office</b>}
@@ -257,7 +256,7 @@ export function GlobeExtras() {
   const center = useRef<THREE.Group>(null);
   const turn = useRef<THREE.Group>(null);
   // tilt, then turn about Y: the same order as the vertex shader
-  useFrame(() => { if (turn.current) turn.current.rotation.y = spinState.v - THREE.MathUtils.degToRad(FACE_LON); });
+  useFrame(() => { if (turn.current) turn.current.rotation.y = spinState.v - THREE.MathUtils.degToRad(FACE_LON); }, -1);
   return (
     <group ref={center} rotation={[TILT, 0, 0]}>
       <Atmosphere r={R} />

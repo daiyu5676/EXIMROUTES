@@ -154,8 +154,8 @@ function visibleEdges(w: number, h: number, d: number): Edge[] {
 
 /** Texture urls for a grade (colour + normal per face). Use with useTexture.preload to load all bales together. */
 export const baleTextureUrls = (grade: GradeId, small = false) => {
-  // small: 512px copies (public/bales/<grade>/512) for bales seen at a distance; ~3x less to download
-  const b = `/bales/${grade}${small ? "/512" : ""}`;
+  // small: lean copies (public/bales/<grade>/far, 384px colour / 256px relief, scripts/assets/far-textures.mjs) for bales seen at a distance
+  const b = `/bales/${grade}${small ? "/far" : ""}`;
   return {
     front: `${b}/front.webp`, front_n: `${b}/front_n.webp`,
     side: `${b}/side.webp`, side_n: `${b}/side_n.webp`,

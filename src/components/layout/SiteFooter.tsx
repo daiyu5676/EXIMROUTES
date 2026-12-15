@@ -1,4 +1,5 @@
 import { chapters, site } from "@/config/site";
+import Link from "next/link";
 import { OFFICES } from "@/config/offices";
 import { GRADES } from "@/bale/grades";
 
@@ -24,17 +25,18 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Company" className="footer-col">
           <p>Company</p>
-          {chapters.filter((c) => !c.hideInNav).map((c) => <a key={c.id} href={`#${c.id}`}>{c.navLabel}</a>)}
-          <a href="/investors">Investors</a>
-          <a href="#contact">Contact us</a>
+          {chapters.filter((c) => !c.hideInNav).map((c) => <Link key={c.id} href={`/#${c.id}`}>{c.navLabel}</Link>)}
+          <Link href="/catalogue">Catalogue</Link>
+          <Link href="/investors">Investors</Link>
+          <Link href="/#contact">Contact us</Link>
         </nav>
         <div className="footer-col">
           <p>Grades we trade</p>
-          {Object.values(GRADES).map((g) => <span key={g.id}>{g.name}</span>)}
+          {Object.values(GRADES).map((g) => <Link key={g.id} href={`/catalogue/${g.id}`}>{g.name}</Link>)}
         </div>
         <div className="footer-col">
           <p>Services</p>
-          {SERVICES.map((s) => <a key={s} href="#services">{s}</a>)}
+          {SERVICES.map((s) => <Link key={s} href="/#services">{s}</Link>)}
         </div>
         <div className="footer-col footer-contact">
           <p>Head office</p>
@@ -50,9 +52,9 @@ export function SiteFooter() {
       <div className="footer-bar">
         <span>© {2026} Exim Routes. All rights reserved.</span>
         <nav aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">
-          <a href="/privacy">Privacy policy</a>
-          <a href="/terms">Terms of use</a>
-          <a href="/investors">Investor relations</a>
+          <Link href="/privacy">Privacy policy</Link>
+          <Link href="/terms">Terms of use</Link>
+          <Link href="/investors">Investor relations</Link>
         </nav>
       </div>
     </footer>

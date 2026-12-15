@@ -1,5 +1,5 @@
 /** Offices with the addresses from the original site (reference/eximroutes.WordPress export). Shared by the globe + footer. */
-export type Office = { name: string; country: string; lat: number; lon: number; hub?: boolean; addr: string[]; email: string; phone?: string };
+export type Office = { name: string; country: string; lat: number; lon: number; hub?: boolean; /** tag side on the globe (London sits right next to Berlin) */ tag?: "left"; addr: string[]; email: string; phone?: string };
 
 export const OFFICES: Office[] = [
   { name: "Gurugram", country: "India", lat: 28.41, lon: 77.06, hub: true, email: "accounts@eximroutes.in", phone: "+91 99110 90003",
@@ -8,7 +8,7 @@ export const OFFICES: Office[] = [
     addr: ["11 Woodlands Close, #04-36", "Woodlands 11", "Singapore 737853"] },
   { name: "Claymont", country: "USA", lat: 39.8, lon: -75.46, email: "ersales@eximroutes.us",
     addr: ["2803 Philadelphia Pike, Suite B1468", "Claymont, DE 19703"] },
-  { name: "London", country: "United Kingdom", lat: 51.55, lon: -0.11, email: "exports@eximroutes.uk", phone: "+44 7583 031000",
+  { name: "London", country: "United Kingdom", lat: 51.55, lon: -0.11, tag: "left", email: "exports@eximroutes.uk", phone: "+44 7583 031000",
     addr: ["40 Ada Lewis House, 1 Dalmeny Avenue", "London N7 0LD"] },
   { name: "Berlin", country: "Germany", lat: 52.54, lon: 13.42, email: "sales@goodearthscm.com",
     addr: ["Good Earth SCM GmbH", "Prenzlauer Allee 192, Berlin"] },

@@ -32,6 +32,7 @@ await sleep(+(process.env.WAIT ?? 14000));
 for (const s of list.split(",")) {
   await send("Runtime.evaluate", { expression: `window.__scrollTo(${s}), 0` });
   await sleep(3500);
+  if (process.env.PRE) await send("Runtime.evaluate", { expression: process.env.PRE }); // e.g. debug outlines before the capture
   const r = await send("Page.captureScreenshot", { format: "jpeg", quality: 80 });
   writeFileSync(join(outDir, `s${String(s).padStart(4, "0")}.jpg`), Buffer.from(r.result.data, "base64"));
   console.log("s", s);

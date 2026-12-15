@@ -265,13 +265,16 @@ const gk = (at: number, pos: V3, target: V3, fov: number, extra: Partial<CamKey>
 const GLOBE_CAM: CamKey[] = [
   // one straight-on pose (looking down -z): the dots are laid onto the phone map's screen rect (dotGlobe), so the camera
   // must not move or tilt while they wrap; the globe sits right of centre, where the phone was, copy on the left
-  gk(1150, [-1.7, 0.25, 9.4], [-1.7, 0.25, 0], 38, { hold: true, cut: true }),
+  // cut at 1144: the canvas is paused 1001–1145 (StoryPause), so it is in place before the ERIS stage fades (1146)
+  gk(1144, [-1.7, 0.25, 9.4], [-1.7, 0.25, 0], 38, { hold: true, cut: true }),
   gk(1480, [-1.7, 0.25, 9.4], [-1.7, 0.25, 0], 38, { hold: true }),
 ]
 
 export const CAM: CamKey[] = [...WAREHOUSE_CAM, ...VOYAGE_CAM, ...beatKeys(BEATS)].concat(GLOBE_CAM).sort((a, b) => a.at - b.at);
-const camPos = CAM.map((k) => ({ at: k.at, v: k.pos, hold: k.hold }));
-const camTgt = CAM.map((k) => ({ at: k.at, v: k.target, hold: k.hold }));
+const camPos = CAM.map((k) => ({ at: k.at, v: k.pos, hold: k.hold, cut: k.cut }));
+const camTgt = CAM.map((k) => ({ at: k.at, v: k.target, hold: k.hold, cut: k.cut }));
+/** Scroll positions where the camera jumps between sets (the rig snaps instead of damping across them). */
+export const CAM_CUTS = CAM.filter((k) => k.cut).map((k) => k.at);
 
 export type CamPose = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; fogNear: number; fogFar: number };
 const tmp3 = [0, 0, 0];
@@ -285,28 +288,23 @@ export function cameraAt(s: number, o: CamPose) {
   let i = 0;
   while (i < CAM.length - 2 && s >= CAM[i + 1].at) i++;
   const A = CAM[i], B = CAM[i + 1];
-  const u = THREE.MathUtils.clamp((s - A.at) / (B.at - A.at), 0, 1);
+  // a cut is a step: hold A's lens + fog until the cut (DOM covers the jump)
+  const u = B.cut ? 0 : THREE.MathUtils.clamp((s - A.at) / (B.at - A.at), 0, 1);
   const e = u * u * (3 - 2 * u);
   o.fov = A.fov + (B.fov - A.fov) * e;
   o.fogNear = A.fog[0] + (B.fog[0] - A.fog[0]) * e;
   o.fogFar = A.fog[1] + (B.fog[1] - A.fog[1]) * e;
-  // long jumps (later acts, until rebuilt): fog closes in mid-flight so the cut is hidden
-  const jump = Math.abs(B.pos[0] - A.pos[0]) + Math.abs(B.pos[2] - A.pos[2]);
-  if ((A.cut || B.cut) && jump > 30) {
-    const dip = Math.sin(Math.PI * u);
-    o.fogNear *= 1 - dip * 0.95;
-    o.fogFar *= 1 - dip * 0.9;
-  }
   return o;
 }
 
 /* ---------- keyframed actors ---------- */
 
-export type Key = { at: number; v: number[]; hold?: boolean };
+export type Key = { at: number; v: number[]; hold?: boolean; cut?: boolean };
 
 /**
  * Continuous interpolation (cubic Hermite, Catmull-Rom tangents on non-uniform times): motion flows
- * through keys instead of stopping at each one. `hold` (and the ends) = zero velocity at that key.
+ * through keys instead of stopping at each one. `hold` (and the ends) = zero velocity at that key;
+ * `cut` = a step: the value stays at the previous key until the cut, then jumps (no flight between sets).
  */
 export function spline(keys: Key[], s: number, out: number[]) {
   const n = keys.length;
@@ -315,6 +313,7 @@ export function spline(keys: Key[], s: number, out: number[]) {
   let k = 0;
   while (s > keys[k + 1].at) k++;
   const A = keys[k], B = keys[k + 1];
+  if (B.cut) return copy(A.v, out);
   const h = B.at - A.at, u = (s - A.at) / h;
   const u2 = u * u, u3 = u2 * u;
   const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
