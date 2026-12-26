@@ -20,4 +20,8 @@ export const site = {
   name: "Exim Routes",
   email: "sales@eximroutes.in",
   linkedin: "https://www.linkedin.com/company/exim-routes",
+  /** Investors area not ported to v4 yet (v1 is in legacy/): every Investors link stays hidden until this is true (user 12-26). */
+  investorsLive: false,
+  /** /privacy + /terms not ported to v4 yet (v1 is in legacy/): their footer links stay hidden until this is true (user 12-26). */
+  legalPagesLive: false,
 };

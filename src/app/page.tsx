@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Header } from "@/components/layout/Header";
 import { DotGrid } from "@/components/ui/DotGrid";
 import { StoryClient } from "@/story/StoryClient";
-import { chapters, STORY_VH } from "@/config/site";
+import { chapters, site, STORY_VH } from "@/config/site";
 import { toPage } from "@/config/scrollMap";
 import { OFFICES } from "@/config/offices";
 import { ContactSection } from "@/components/sections/ContactSection";
@@ -150,12 +150,14 @@ export default function Home() {
               <Eyebrow>Customers &amp; partners</Eyebrow>
               <H2 id="partners-title">Trusted from mill to port</H2>
               <P>India&apos;s paper mills buy through us, and freight partners carry our cargo across five continents. Every logo on the board is a lane we run.</P>
-              <a href="/investors" className="btn btn-ghost mt-7">
-                Investor relations
-                <svg className="btn-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-                  <path d="M2 8h11M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
-                </svg>
-              </a>
+              {site.investorsLive && (
+                <a href="/investors" className="btn btn-ghost mt-7">
+                  Investor relations
+                  <svg className="btn-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+                    <path d="M2 8h11M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+                  </svg>
+                </a>
+              )}
             </Beat>
           )}
         </Chapter>

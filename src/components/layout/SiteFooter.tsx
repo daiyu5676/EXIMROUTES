@@ -4,7 +4,7 @@ import { OFFICES } from "@/config/offices";
 import { GRADES } from "@/bale/grades";
 
 // Footer (user 12-14, inspo unitedcarriers.com): a giant closing line, then brand / grades / services / offices columns
-// and a legal bar. Privacy + Terms pages still to port from web/.
+// and a legal bar. Privacy + Terms + Investors pages still to port from web/ (legacy zip): links hidden via site.*Live.
 const SERVICES = ["Sourcing & quality check", "Loading & stuffing", "Trade finance & documents", "Port & loading", "Shipping & tracking", "ERIS trading platform"];
 
 export function SiteFooter() {
@@ -27,7 +27,7 @@ export function SiteFooter() {
           <p>Company</p>
           {chapters.filter((c) => !c.hideInNav).map((c) => <Link key={c.id} href={`/#${c.id}`}>{c.navLabel}</Link>)}
           <Link href="/catalogue">Catalogue</Link>
-          <Link href="/investors">Investors</Link>
+          {site.investorsLive && <Link href="/investors">Investors</Link>}
           <Link href="/#contact">Contact us</Link>
         </nav>
         <div className="footer-col">
@@ -51,11 +51,13 @@ export function SiteFooter() {
       </div>
       <div className="footer-bar">
         <span>© {2026} Exim Routes. All rights reserved.</span>
-        <nav aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link href="/privacy">Privacy policy</Link>
-          <Link href="/terms">Terms of use</Link>
-          <Link href="/investors">Investor relations</Link>
-        </nav>
+        {(site.legalPagesLive || site.investorsLive) && (
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-2">
+            {site.legalPagesLive && <Link href="/privacy">Privacy policy</Link>}
+            {site.legalPagesLive && <Link href="/terms">Terms of use</Link>}
+            {site.investorsLive && <Link href="/investors">Investor relations</Link>}
+          </nav>
+        )}
       </div>
     </footer>
   );

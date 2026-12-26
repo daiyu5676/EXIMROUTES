@@ -4,7 +4,7 @@
 // ribs, chapters as containers on a quay line with a sailing ship (RouteNav), marigold Contact with a seal. It hides
 // on scroll down and comes back on scroll up or when the mouse nears the top (not during a nav glide or with the menu open).
 import { useEffect, useState } from "react";
-import { chapters } from "@/config/site";
+import { chapters, site } from "@/config/site";
 import { DotGrid } from "@/components/ui/DotGrid";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { onScroll, scrollToId } from "@/story/scroll";
@@ -62,10 +62,12 @@ function useHideOnScroll() {
 
 /** Pages beside the story (catalogue, investors): links go back to the story's chapters; `page` lights its own link. */
 type Page = "catalogue" | "investors";
-const PAGES: { id: Page; href: string; label: string }[] = [
+const ALL_PAGES: { id: Page; href: string; label: string }[] = [
   { id: "catalogue", href: "/catalogue", label: "Catalogue" },
   { id: "investors", href: "/investors", label: "Investors" },
 ];
+/** Investors stays hidden until that area is ported (site.investorsLive). */
+const PAGES = ALL_PAGES.filter((p) => p.id !== "investors" || site.investorsLive);
 
 export function Header({ page }: { page?: Page } = {}) {
   const home = !page;
