@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { C } from "@/storyboard/props";
 import { scroll } from "./scroll";
-import { foamTex, heroDoorTex, heroSideTex, ribTex, seaNormalTex, shipNameTex } from "./textures";
+import { CARGO, cargoEndTex, cargoSideTex, foamTex, heroDoorTex, heroSideTex, ribTex, seaNormalTex, shipNameTex } from "./textures";
 import {
   DEST_Z, DOCK, FORKLIFT, SEALED_AT, SHIP, STACK, containerAt, spline, stackPos, type V3,
 } from "./world";
@@ -90,15 +90,15 @@ function WarehouseFloor() {
       <meshStandardMaterial color={PAINT} roughness={0.7} transparent opacity={0.55} />
     </mesh>
   );
-  const bx = 2.4, bw = 7.4, bd = 3.4, t = 0.1; // bay around the pyramid
+  const bx = 2.4, bz = 0, bw = 7.4, bd = 3.4, t = 0.045; // bay around the pyramid; line width (m), was 0.1 (user 12-25: too broad)
   return (
     <group>
       <mesh position={[(x0 + x1) / 2, 0.003, (z0 + z1) / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[w, d]} />
         <meshStandardMaterial map={m} roughnessMap={r} roughness={0.9} metalness={0.05} color="#9a8676" />
       </mesh>
-      {line(bx, -bd / 2, bw, t)}{line(bx, bd / 2, bw, t)}
-      {line(bx - bw / 2, 0, t, bd)}{line(bx + bw / 2, 0, t, bd)}
+      {line(bx, bz - bd / 2, bw, t)}{line(bx, bz + bd / 2, bw, t)}
+      {line(bx - bw / 2, bz, t, bd)}{line(bx + bw / 2, bz, t, bd)}
       {line(-0.5, 2.6, 29, t)}{line(-0.5, 11.2, 29, t)} {/* forklift lane to the dock door */}
     </group>
   );
@@ -497,25 +497,23 @@ function QuayCrane({ z, active }: { z: number; active: [number, number] }) {
 
 /* ---------- the ship ---------- */
 
-const BOX_COLS = ["#566072", "#5e4a44", "#3f566b", "#6b6250", "#4a5265", "#2f4d7a"];
 
 /** Container ship, long axis x (bow +x): tidy 3-tier deck stack with one empty top slot for ours.
  *  P5: ribbed boxes, lashing bridges, deck rail, bridge windows (lit at night), funnel with marigold band, name. */
 function CargoShip() {
   const boxes = useMemo(() => {
-    const out: { p: V3; c: string }[] = [];
+    const out: V3[] = [];
     for (let b = 0; b < STACK.bays; b++)
       for (let r = 0; r < STACK.rows; r++)
         for (let t = 0; t < STACK.tiers; t++) {
           if (b === STACK.slot.bay && r === STACK.slot.row && t === STACK.tiers - 1) continue; // our slot
           const p = stackPos(b, r, t);
-          out.push({ p: [p[0], p[1] + H / 2, p[2]], c: BOX_COLS[(b * 7 + r * 3 + t * 5) % BOX_COLS.length] });
+          out.push([p[0], p[1] + H / 2, p[2]]);
         }
     return out;
   }, []);
   const bays = useMemo(() => Array.from({ length: STACK.bays + 1 }, (_, b) => stackPos(b, 0, 0)[0] - L / 2 - 0.15), []);
   const deckY = stackPos(0, 0, 0)[1];
-  const rib = ribTex();
   const name = shipNameTex();
   const win = useRef<THREE.MeshStandardMaterial>(null);
   useFrame(() => {
@@ -559,26 +557,7 @@ function CargoShip() {
       <mesh position={[-42, 22, 0]}><cylinderGeometry args={[0.12, 0.15, 6, 8]} /><meshStandardMaterial color="#d9d4c7" /></mesh>
       <mesh position={[-42, 25, 0]}><sphereGeometry args={[0.2, 8, 6]} /><meshStandardMaterial color="#fff" emissive="#fff" emissiveIntensity={1.5} toneMapped={false} /></mesh>
       <mesh position={[51, 8.6, 0]}><cylinderGeometry args={[0.1, 0.12, 4, 8]} /><meshStandardMaterial color="#d9d4c7" /></mesh>
-      <instancedMesh
-        args={[undefined, undefined, boxes.length]}
-        castShadow
-        ref={(m) => {
-          if (!m) return;
-          const o = new THREE.Object3D();
-          const c = new THREE.Color();
-          boxes.forEach((b, i) => {
-            o.position.set(...b.p);
-            o.updateMatrix();
-            m.setMatrixAt(i, o.matrix);
-            m.setColorAt(i, c.set(b.c));
-          });
-          m.instanceMatrix.needsUpdate = true;
-          if (m.instanceColor) m.instanceColor.needsUpdate = true;
-        }}
-      >
-        <boxGeometry args={[L - 0.04, H - 0.03, W - 0.04]} />
-        <meshStandardMaterial map={rib} roughness={0.7} metalness={0.2} />
-      </instancedMesh>
+      <LabelledBoxes boxes={boxes} size={[L - 0.04, H - 0.03, W - 0.04]} cast />
     </group>
   );
 }
@@ -622,36 +601,56 @@ function SailingShip() {
   );
 }
 
-/** Other boxes on the quays: context, one instanced draw. */
+/** Labelled cargo boxes (user 12-15): CARGO variants (grade, material, lane), one instanced draw per variant.
+ *  Labels are canvas textures drawn on the client, so no download. Long sides are the ±z faces. */
+function LabelledBoxes({ boxes, size = [L, H, W], rotY = 0, cast }: { boxes: V3[]; size?: V3; rotY?: number; cast?: boolean }) {
+  const groups = useMemo(() => CARGO.map((_, v) => boxes.filter((_, i) => (i * 7 + (i >> 2) * 3) % CARGO.length === v)), [boxes]);
+  const mats = useMemo(
+    () => CARGO.map((c, v) => {
+      const end = new THREE.MeshStandardMaterial({ map: cargoEndTex(v), roughness: 0.7, metalness: 0.2 });
+      const side = new THREE.MeshStandardMaterial({ map: cargoSideTex(v), roughness: 0.7, metalness: 0.2 });
+      const roof = new THREE.MeshStandardMaterial({ color: c.c, map: ribTex(), roughness: 0.8, metalness: 0.2 });
+      return [end, end, roof, roof, side, side]; // BoxGeometry groups: +x −x +y −y +z −z
+    }),
+    [],
+  );
+  return (
+    <>
+      {groups.map((g, v) =>
+        g.length ? (
+          <instancedMesh
+            key={v}
+            args={[undefined, undefined, g.length]}
+            material={mats[v]}
+            castShadow={cast}
+            ref={(m) => {
+              if (!m) return;
+              const o = new THREE.Object3D();
+              g.forEach((p, i) => {
+                o.position.set(...p);
+                o.rotation.y = rotY;
+                o.updateMatrix();
+                m.setMatrixAt(i, o.matrix);
+              });
+              m.instanceMatrix.needsUpdate = true;
+            }}
+          >
+            <boxGeometry args={size} />
+          </instancedMesh>
+        ) : null,
+      )}
+    </>
+  );
+}
+
+/** Other boxes on the quays (origin yard + mill port): labelled cargo. */
 function StackedBoxes({ z }: { z: number }) {
   const boxes = useMemo(() => {
-    const cols = ["#3f566b", "#5e4a44", "#566072", "#6b6250", "#2f4d7a"];
-    const out: { p: V3; c: string }[] = [];
-    for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) for (let y = 0; y < 1 + ((i + k) % 3); y++) out.push({ p: [20 + i * 3.1, H / 2 + y * H, z - 14 - k * 6.6], c: cols[(i * 3 + k + y) % cols.length] });
+    const out: V3[] = [];
+    for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) for (let y = 0; y < 1 + ((i + k) % 3); y++) out.push([20 + i * 3.1, H / 2 + y * H, z - 14 - k * 6.6]);
     return out;
   }, [z]);
-  return (
-    <instancedMesh
-      args={[undefined, undefined, boxes.length]}
-      ref={(m) => {
-        if (!m) return;
-        const o = new THREE.Object3D();
-        const c = new THREE.Color();
-        boxes.forEach((b, i) => {
-          o.position.set(...b.p);
-          o.rotation.y = Math.PI / 2;
-          o.updateMatrix();
-          m.setMatrixAt(i, o.matrix);
-          m.setColorAt(i, c.set(b.c));
-        });
-        m.instanceMatrix.needsUpdate = true;
-        if (m.instanceColor) m.instanceColor.needsUpdate = true;
-      }}
-    >
-      <boxGeometry args={[L, H, W]} />
-      <meshStandardMaterial map={ribTex()} roughness={0.75} metalness={0.2} />
-    </instancedMesh>
-  );
+  return <LabelledBoxes boxes={boxes} rotY={Math.PI / 2} />;
 }
 
 export function ServicesWorld() {

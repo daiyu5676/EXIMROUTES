@@ -3,7 +3,7 @@ export type Office = { name: string; country: string; lat: number; lon: number; 
 
 export const OFFICES: Office[] = [
   { name: "Gurugram", country: "India", lat: 28.41, lon: 77.06, hub: true, email: "accounts@eximroutes.in", phone: "+91 99110 90003",
-    addr: ["Unit 421, 4th Floor, Suncity Success Tower", "Golf Course Extension Road, Sector 65", "Gurugram, Haryana 122005"] },
+    addr: ["1208, 12th Floor, AIPL Signature", "Sector 65", "Gurugram, Haryana 122101"] },
   { name: "Singapore", country: "Singapore", lat: 1.44, lon: 103.79, email: "sales@eximroutes.sg", phone: "+65 8263 8442",
     addr: ["11 Woodlands Close, #04-36", "Woodlands 11", "Singapore 737853"] },
   { name: "Claymont", country: "USA", lat: 39.8, lon: -75.46, email: "ersales@eximroutes.us",

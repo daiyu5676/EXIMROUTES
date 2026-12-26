@@ -257,7 +257,7 @@ const beatKeys = (bs: Beat[]): CamKey[] =>
 /* ---------- ERIS map → dot globe (user 12-14): the tracking map becomes the original site's dot map, wraps, revolves ---------- */
 /** Globe centre inside the globe set. */
 export const GLOBE_POS: V3 = [0.8, -0.2, 0];
-export const GLOBE_IN: [number, number] = [1150, 1164]; // dots fade in exactly over the phone map as the panel fades
+export const GLOBE_IN: [number, number] = [1150, 1164]; // the globe image fades + settles in as the ERIS panel fades (no map wrap since 12-25)
 export const GLOBE_MORPH: [number, number] = [1164, 1226]; // the phone map wraps straight into the globe
 const gk = (at: number, pos: V3, target: V3, fov: number, extra: Partial<CamKey> = {}): CamKey => ({
   at, pos: add(add(pos, GLOBE_POS), SETS.globe), target: add(add(target, GLOBE_POS), SETS.globe), fov, fog: [12, 40], ...extra,

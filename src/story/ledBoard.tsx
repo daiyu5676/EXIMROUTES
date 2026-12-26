@@ -15,7 +15,8 @@ export const LED_PARTNERS = ["slider11.png", "slider6.png", "slider13.png", "sli
   "slider15.png", "slider10.png", "slider3.png", "slider12-300x53.png", "slider8-300x53.png", "slider9.png"];
 
 const AMBER: [number, number, number] = [255, 176, 0];
-const ROW_PX = 200; // strip height (px)
+const ROW_PX = 300; // strip height (px); was 200, raised for zoom / big screens (user 12-15)
+const RS = ROW_PX / 200; // spacing below was tuned at 200px
 const PANEL = { w: 2.7, h: 2.0 };
 const ROW_H = 0.56; // marquee height (m)
 const ROW_W = 2.5;
@@ -35,6 +36,7 @@ function ledGlyph(im: HTMLImageElement, maxH: number, maxW: number) {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; // the partner logos are small rasters, upscaled
   g.drawImage(im, 0, 0, w, h);
   const d = g.getImageData(0, 0, w, h), p = d.data;
   for (let i = 0; i < p.length; i += 4) {
@@ -61,7 +63,7 @@ function ledGlyph(im: HTMLImageElement, maxH: number, maxW: number) {
 async function buildStrip(files: string[]) {
   const imgs = (await Promise.all(files.map((f) => loadImg(`/partners/${f}`)))).filter(Boolean) as HTMLImageElement[];
   const glyphs = imgs.map((im) => ledGlyph(im, ROW_PX * 0.78, ROW_PX * 2.8)); // bigger logos (user 12-15)
-  const gap = 110;
+  const gap = 110 * RS;
   const unit = glyphs.reduce((a, g) => a + g.width + gap, 0) || 1;
   const visible = (ROW_W / ROW_H) * ROW_PX;
   const reps = Math.max(1, Math.ceil((visible * 1.2) / unit));
@@ -74,22 +76,24 @@ async function buildStrip(files: string[]) {
     g.drawImage(gl, Math.round(x), Math.round((ROW_PX - gl.height) / 2));
     x += gl.width;
     g.fillStyle = `rgb(${AMBER.join(",")})`; // separator
-    g.save(); g.translate(x + gap / 2, ROW_PX / 2); g.rotate(Math.PI / 4); g.fillRect(-7, -7, 14, 14); g.restore();
+    g.save(); g.translate(x + gap / 2, ROW_PX / 2); g.rotate(Math.PI / 4); g.fillRect(-7 * RS, -7 * RS, 14 * RS, 14 * RS); g.restore();
     x += gap;
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
   t.repeat.set(visible / c.width, 1);
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
 }
 
 /** Static chrome: header, row labels, divider, status line. */
 function chromeTexture() {
-  const W = 1350, H = 1000, c = document.createElement("canvas");
-  c.width = W; c.height = H;
+  // drawn in 1350×1000 layout units at 2× pixels so the text stays crisp when zoomed / on big screens
+  const W = 1350, H = 1000, K = 2, c = document.createElement("canvas");
+  c.width = W * K; c.height = H * K;
   const g = c.getContext("2d")!;
+  g.scale(K, K);
   g.fillStyle = "#050505"; g.fillRect(0, 0, W, H);
   const amber = `rgb(${AMBER.join(",")})`;
   g.fillStyle = amber; g.textBaseline = "middle";
@@ -116,7 +120,7 @@ function chromeTexture() {
   g.fillText("ON SCHEDULE", W - 40, 935);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
 }
 

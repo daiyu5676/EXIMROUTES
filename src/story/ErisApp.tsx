@@ -21,7 +21,7 @@ const SCREENS: { id: string; from: number }[] = [
   { id: "record", from: 1000 },
   { id: "trade", from: 1053 },
   { id: "done", from: 1106 },
-  { id: "track", from: 1130 }, // the world map: hands over to the 3D dot globe
+  { id: "track", from: 1130 }, // the world map (then the panel fades; the globe image fades in)
 ];
 const SHOW_FROM = ERIS_DOM_FROM, HIDE: [number, number] = [1150, 1162];
 /** Backdrop: in while the screen grows, opaque through the chapter, out as the dot globe takes over. */

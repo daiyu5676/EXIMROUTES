@@ -18,7 +18,9 @@ const RAISED = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().
 /** The 3D screen shows the scanner UI itself until the camera is square-on (then the DOM takes over, ErisApp).
  *  Two states: scanning (viewfinder + laser) and match. Drawn once per state change. */
 function drawScreen(cv: HTMLCanvasElement, match: boolean) {
-  const W = cv.width, H = cv.height, x = cv.getContext("2d")!;
+  // laid out in 360×675 units; the canvas is 2× that so the screen stays crisp on zoom / big screens
+  const K = cv.width / 360, W = 360, H = cv.height / K, x = cv.getContext("2d")!;
+  x.setTransform(K, 0, 0, K, 0, 0);
   const g = x.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, "#0b1a3d"); g.addColorStop(1, "#050d22");
   x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -102,11 +104,11 @@ export function Scanner() {
     const match = s >= SCAN_BEEP;
     if (!ui.current) { // built on first use (canvas → texture), then redrawn only when the state flips
       const cv = document.createElement("canvas");
-      cv.width = 360; cv.height = 675;
+      cv.width = 720; cv.height = 1350;
       drawScreen(cv, match);
       const t = new THREE.CanvasTexture(cv);
       t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 4;
+      t.anisotropy = 8;
       ui.current = { cv, t, match };
       mat.map = t;
       mat.needsUpdate = true;

@@ -12,9 +12,19 @@
   --color-rust: #5a1c00;
   --color-burgundy: #3c071b;
 
-  --font-display: var(--font-aldrich), ui-sans-serif, system-ui;
-  --font-mono: var(--font-kode), ui-monospace, monospace;
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui;
+  --font-display: var(--font-barlow), ui-sans-serif, system-ui;
+  --font-mono: var(--font-barlow), ui-sans-serif, system-ui; /* labels / eyebrows: condensed caps (was Kode Mono) */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui;
+}
+
+/* user 12-25: fonts are Plus Jakarta Sans + Barlow Condensed only; the old role names point at Barlow Condensed */
+html {
+  --font-shoulders: var(--font-barlow);
+  --font-aldrich: var(--font-barlow);
+}
+@layer base {
+  .font-display { font-weight: 600; }
+  h1.font-display, h2.font-display, h3.font-display { font-weight: 700; }
 }
 
 html {
@@ -24,6 +34,71 @@ html {
 
 body {
   font-family: var(--font-sans);
+}
+
+/* ---------- route nav header (components/layout/Header + RouteNav) ---------- */
+/* faint container ribs on the bar */
+.site-header {
+  background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.022) 0 2px, transparent 2px 10px);
+  transition: opacity 0.25s ease, visibility 0s 0.25s;
+}
+.site-header:not([data-hidden]) { transition-delay: 0s; }
+/* hide on scroll down: slide up with motion on, a plain fade without */
+.site-header[data-hidden] { opacity: 0; visibility: hidden; }
+html[data-motion="on"] .site-header { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s 0.35s; }
+html[data-motion="on"] .site-header:not([data-hidden]) { transition-delay: 0s; }
+html[data-motion="on"] .site-header[data-hidden] { opacity: 1; transform: translateY(-100%); }
+.site-header:focus-within { opacity: 1; visibility: visible; transform: none; }
+/* chapter = a shipping container: door end (number) + ribbed side (name) + 4 corner castings */
+.route-box {
+  --edge: rgb(255 255 255 / 0.3); --bg: var(--color-navy-800); --rib: rgb(255 255 255 / 0.05); --ink: rgb(255 255 255 / 0.72);
+  position: relative; display: flex; align-items: stretch; height: 26px; white-space: nowrap;
+  border: 1px solid var(--edge); color: var(--ink);
+  background: repeating-linear-gradient(90deg, var(--rib) 0 1px, transparent 1px 4px), var(--bg);
+  box-shadow: 0 3px 0 -1px rgb(0 0 0 / 0.35);
+  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), background-color 0.3s, color 0.3s, border-color 0.3s;
+}
+.route-box::before, .route-box::after {
+  content: ""; position: absolute; top: -1px; width: 4px; height: 4px; background: var(--edge);
+  box-shadow: 0 22px 0 var(--edge); /* bottom casting */
+}
+.route-box::before { left: -1px; }
+.route-box::after { right: -1px; }
+.route-box-door {
+  display: flex; align-items: center; padding: 0 6px; border-right: 1px solid var(--edge);
+  font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.04em;
+  background: repeating-linear-gradient(90deg, transparent 0 5px, var(--edge) 5px 6px, transparent 6px 100%); /* door rod */
+}
+.route-box-side {
+  display: flex; align-items: center; padding: 0 9px;
+  font-family: var(--font-display); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em;
+}
+.route-box[data-state="passed"] { --edge: rgb(255 171 1 / 0.5); --ink: #fff; }
+.route-box[data-state="active"] { --edge: var(--color-marigold); --bg: var(--color-marigold); --rib: rgb(0 10 34 / 0.1); --ink: var(--color-navy-950); }
+/* hover: the crane lifts it */
+a:hover > .route-box, a:focus-visible > .route-box { transform: translateY(-3px); --edge: var(--color-marigold); }
+a:hover > .route-box[data-state="ahead"], a:focus-visible > .route-box[data-state="ahead"] { --ink: #fff; }
+
+/* the ship: sits on the waterline (hull dips 3px), turns round when you scroll back, wake only while sailing */
+.route-ship { height: 0; will-change: transform; }
+.route-ship-body { position: absolute; left: 0; bottom: -3px; display: block; transform: translateX(-50%); transition: transform 0.4s ease; }
+.route-ship[data-dir="back"] .route-ship-body { transform: translateX(-50%) scaleX(-1); }
+.route-ship-hull { display: block; transform-origin: 50% 90%; }
+.route-wake {
+  position: absolute; right: 88%; bottom: 3px; width: 18px; height: 2px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(to left, rgb(255 255 255 / 0.7), transparent); transition: opacity 0.4s;
+}
+.route-ship[data-moving] .route-wake { opacity: 1; }
+html[data-motion="on"] .route-ship-hull { animation: ship-bob 2.8s ease-in-out infinite; }
+html[data-motion="on"] .route-ship[data-moving] .route-wake { animation: ship-wake 0.7s linear infinite; }
+@keyframes ship-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.6deg); }
+  50% { transform: translateY(-1px) rotate(1.6deg); }
+}
+@keyframes ship-wake {
+  0% { transform: scaleX(0.6); transform-origin: right; }
+  50% { transform: scaleX(1.1); transform-origin: right; }
+  100% { transform: scaleX(0.6); transform-origin: right; }
 }
 
 /* Film grain over everything (3.5%), kills banding and the flat CSS look. */
@@ -74,7 +149,12 @@ html[data-motion] .copy::before {
   position: absolute;
   inset: -5rem -6rem;
   z-index: -1;
-  background: radial-gradient(closest-side, rgb(0 10 34 / 0.85), rgb(0 10 34 / 0.55) 60%, transparent);
+  /* user 12-15: navy/black blob too dark → very slight grey frost: grey tint + soft blur of the 3D behind, feathered edge */
+  background: rgb(72 78 88 / 0.32);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
   pointer-events: none;
 }
 html[data-motion] .copy-left { left: 6vw; }
@@ -86,10 +166,11 @@ html[data-motion] .copy-right { right: 6vw; }
 /* ---------- P3 hero typography ---------- */
 html[data-motion] [data-beat="hero"] .copy { width: min(46rem, 50vw); }
 [data-beat="hero"] .copy > p { max-width: 30rem; margin-top: 1.75rem; }
-/* Hero headline: caps in Big Shoulders (user 12-13 picked "signage" from the type lab: industrial, chic) */
-.hero-title { text-transform: uppercase; font-family: var(--font-shoulders); font-weight: 800;
-  font-size: clamp(3.8rem, 7.4vw, 8rem); line-height: 0.84; letter-spacing: 0.005em; }
-.hero-line { display: block; overflow: hidden; padding-block: 0.04em; margin-block: -0.04em; }
+/* Hero headline: caps in Barlow Condensed (user 12-25; was Big Shoulders). "Looks very broad" → 700 (slimmer
+ *  strokes), tight tracking, smaller; the line block is narrower overall. */
+.hero-title { text-transform: uppercase; font-family: var(--font-shoulders); font-weight: 700;
+  font-size: clamp(3.2rem, 5.9vw, 6.4rem); line-height: 0.9; letter-spacing: -0.02em; }
+.hero-line { display: block; overflow: hidden; padding-block: 0.06em; margin-block: -0.06em; }
 .hero-text { display: inline-block; }
 .hero-accent { color: var(--color-marigold); }
 

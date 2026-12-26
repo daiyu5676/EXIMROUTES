@@ -80,7 +80,7 @@ export default function Home() {
           {(c) => (
             <Beat id="hero" vh={[0, 120]} chapterStart={c}>
               <h1 id="top-title" className="hero-title">
-                {["Enabling paper", "to live", "another day"].map((t, i) => (
+                {["Global", "recyclable", "exchange"].map((t, i) => (
                   <span key={t} className="hero-line">
                     <span className={`hero-text${i === 2 ? " hero-accent" : ""}`} style={{ "--i": i } as CSSProperties}>{t}</span>{" "}
                   </span>

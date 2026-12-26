@@ -154,7 +154,7 @@ function visibleEdges(w: number, h: number, d: number): Edge[] {
 
 /** Texture urls for a grade (colour + normal per face). Use with useTexture.preload to load all bales together. */
 export const baleTextureUrls = (grade: GradeId, small = false) => {
-  // small: lean copies (public/bales/<grade>/far, 384px colour / 256px relief, scripts/assets/far-textures.mjs) for bales seen at a distance
+  // small: lighter copies (public/bales/<grade>/far: 1024px colour q62 / 384px relief, scripts/assets/far-textures.mjs) for the pyramid + backdrop
   const b = `/bales/${grade}${small ? "/far" : ""}`;
   return {
     front: `${b}/front.webp`, front_n: `${b}/front_n.webp`,
@@ -163,9 +163,8 @@ export const baleTextureUrls = (grade: GradeId, small = false) => {
   };
 };
 
-export function RealBale({ grade = "swl", size = BALE_SIZE, relief = 0.05, fringe = false, small = false, ...p }: Props) {
-  const [w, h, d] = size;
-  const G = GRADES[grade];
+/** Photo bale: the story's pyramid + hero bale, /spike, storyboard. */
+export function RealBale({ grade = "swl", small = false, ...p }: Props) {
   const tex = useTexture(
     baleTextureUrls(grade, small),
     (loaded) => {
@@ -176,6 +175,14 @@ export function RealBale({ grade = "swl", size = BALE_SIZE, relief = 0.05, fring
       }
     },
   );
+  return <BaleBody grade={grade} tex={tex} {...p} />;
+}
+
+type FaceTex = Partial<Record<"front" | "side" | "top" | "front_n" | "side_n" | "top_n", THREE.Texture>>;
+
+function BaleBody({ grade = "swl", size = BALE_SIZE, relief = 0.05, fringe = false, tex, ...p }: Omit<Props, "small"> & { tex: FaceTex }) {
+  const [w, h, d] = size;
+  const G = GRADES[grade];
 
   const geo = useMemo(() => baleGeometry(w, h, d, relief), [w, h, d, relief]);
 
@@ -184,8 +191,8 @@ export function RealBale({ grade = "swl", size = BALE_SIZE, relief = 0.05, fring
       FACE_KEYS.map(
         (k, i) =>
           new THREE.MeshStandardMaterial({
-            map: tex[k],
-            normalMap: tex[`${k}_n`],
+            map: tex[k] ?? null,
+            normalMap: tex[`${k}_n`] ?? null,
             normalScale: new THREE.Vector2(0.4, 0.4),
             roughness: G.metal ? 0.42 : 0.9,
             metalness: G.metal ? 0.55 : 0,
@@ -209,7 +216,9 @@ export function RealBale({ grade = "swl", size = BALE_SIZE, relief = 0.05, fring
     return visibleEdges(w, h, d).map((e, i) => {
       const x = new THREE.Vector3(...e.along), y = new THREE.Vector3(...e.out), z = x.clone().cross(y);
       const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-      const map = tex[e.face].clone();
+      const src = tex[e.face];
+      if (!src) return null;
+      const map = src.clone();
       map.wrapS = THREE.RepeatWrapping;
       map.repeat.set(1, 0.12);
       map.offset.set(i * 0.17, 0.85);
@@ -223,7 +232,7 @@ export function RealBale({ grade = "swl", size = BALE_SIZE, relief = 0.05, fring
       const dep = e.along[1] ? depth * 0.55 : depth; // vertical edges: shorter lips
       const pos = new THREE.Vector3(...e.mid).addScaledVector(y, dep * 0.5 - 0.035);
       return { pos, q, len: e.len * 0.96, depth: dep, mat };
-    });
+    }).filter((x) => x !== null);
   }, [fringe, G.fray, G.metal, w, h, d, tex]);
 
   return (

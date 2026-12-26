@@ -29,7 +29,7 @@ import { ErisAnchor, Scanner } from "./scanner";
 import type { MotionMode } from "./motion";
 
 // Start every bale texture at once (one batch), so the pyramid appears whole instead of bale by bale.
-// hero SWL at full res (close-ups); the pyramid's other grades are only seen at a distance -> 512px set
+// hero SWL at full res (close-ups); the pyramid's other grades use the lighter far/ set
 for (const g of Object.keys(GRADES) as GradeId[]) useTexture.preload(Object.values(baleTextureUrls(g, g !== "swl")));
 
 /** Mounts only when everything in its <Suspense> has loaded → starts the pyramid load-in. */
@@ -279,7 +279,17 @@ function DevStats() {
 
 export default function Stage({ mode }: { mode: MotionMode }) {
   const full = mode === "full";
-  const [dpr, setDpr] = useState(full ? 1.5 : 1);
+  // Render at the screen's real pixel ratio (browser zoom raises it too), capped at 2. Was a fixed 1.5 → blurry on
+  // zoom / 4K / retina (user 12-15). PerformanceMonitor drops to 1 on slow machines and climbs back when it can.
+  const [cap, setCap] = useState(1);
+  const [low, setLow] = useState(false);
+  useEffect(() => {
+    const read = () => setCap(Math.min(2, Math.max(1, window.devicePixelRatio || 1)));
+    read();
+    window.addEventListener("resize", read); // zoom fires resize and changes devicePixelRatio
+    return () => window.removeEventListener("resize", read);
+  }, []);
+  const dpr = low ? 1 : full ? cap : Math.min(cap, 1.5);
   return (
     <>
     <BaleTip />
@@ -293,7 +303,7 @@ export default function Stage({ mode }: { mode: MotionMode }) {
         eventPrefix="client"
       >
         <StoryPause />
-        <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => full && setDpr(1.5)} />
+        <PerformanceMonitor onDecline={() => setLow(true)} onIncline={() => setLow(false)} />
         <color attach="background" args={[HAZE]} />
         <fog attach="fog" args={[HAZE, 12, 30]} />
         <Env />
