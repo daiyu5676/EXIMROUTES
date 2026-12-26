@@ -1,0 +1,6 @@
+# Cloudflare Workers static-asset headers (read by Wrangler from .open-next/assets).
+# Only Next's build output: every file under /_next/static is content-hashed or sits in a per-build
+# folder, so it never changes under the same URL. Do NOT add /bales, /brand etc. here: those
+# filenames are not hashed, and long caching would serve stale textures after a re-export.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
